@@ -17,7 +17,7 @@
   "color": "#ffffff",
   "useColor": false,
   "texture": "env_studio.hdr",
-  "intensity": 0.35,
+  "intensity": 0.9,
   "rotation": 0,
   "hide": true,
   "hideColor": "#000000"

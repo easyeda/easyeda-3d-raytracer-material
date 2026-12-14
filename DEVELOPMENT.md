@@ -71,13 +71,14 @@ raytracer-assets.zip
 ├─ inner_material_table.json    # Optional: override PCB built-in materials (object)
 ├─ param.json                   # Optional: background / lighting / render settings
 ├─ *.png / *.hdr                # Textures (referenced by filename in the material tables)
-└─ scene_model/                 # Optional: scene props (OBJ+MTL)
+└─ scene_model/                 # Optional: scene props (OBJ+MTL) — NOT in the default pack
     ├─ manifest.json
     ├─ <name>.obj
     └─ <name>.mtl
 ```
 
 > This pack does not include `debug/` (engine debug output); see Chapter 9.
+> Since v1.1.0 the default pack also ships **without** `scene_model/` — the files are kept in the repository under `optional/scene_model/` (see Chapter 9 for why).
 
 | File | Required | Purpose |
 |---|---|---|
@@ -352,7 +353,7 @@ Do not let the two diverge too much, or copper and non-copper areas of the same 
 | `useColor` | true = solid-color background (uses `color`); false = use HDR environment |
 | `color` | Background color (linear) when `useColor:true`; mutually exclusive with HDR |
 | `texture` | HDR filename, **must match the file inside the zip exactly** |
-| `intensity` | HDR energy multiplier. Measured 0.3–0.5 is most stable; >0.8 easily washes out solder mask |
+| `intensity` | HDR energy multiplier. Re-measured 2026-12 on 4.1.128 (navy-mask board): 0.6–0.9 is well exposed, ≥1.2 visibly desaturates the solder mask; the old 0.3–0.5 advice reads too dark. Runtime `setRenderConfigurations({ background })` changes it live, no re-import needed |
 | `rotation` | Horizontal rotation (radians), used to reorient the key light |
 | `hide` | true = **lighting only, not visible** (product shots often use black); false = background visible |
 | `hideColor` | Background color when `hide:true`, **interpreted as linear**: `#0B0C0F` renders around `#3A3A3A`; use `#000000` for true black |
@@ -381,6 +382,7 @@ Version behavior:
 
 - The `a0` key light configured in the pack's `param.json` **is applied at initialization**;
 - **Measured on 4.1.109**: runtime `setRenderConfigurations({ light })` reads back successfully, but exported frames are pixel-identical; `light` also has no effect during hot reload via `importPackage`;
+- **Measured on 4.1.128**: unlike `light`, runtime `setRenderConfigurations({ background })` **does take effect immediately** (background intensity changes re-render at once) — use it for quick exposure tuning without re-importing the pack;
 - Therefore **lighting should rely primarily on the HDR**, with lights as optional fill, and always verify on the target version.
 
 Light-unit hint: the engine rescales by scene scale internally (`power * scale²`, normalized `position`). The recommended combination is `power 0.8 / size 0.011 / position z=508` — **do not scale up arbitrarily based on physical intuition**.
@@ -479,7 +481,7 @@ RGB += I_eff · color
 ### 7.3 Energy and look
 
 - The HDR is **the only reliable light source** (see 5.3);
-- Brightness baseline: `background.intensity` 0.30–0.50 corresponds to a product-shot look with **board-surface median brightness p50 ≈ 16–25/255**;
+- Brightness baseline (re-measured 2026-12 on 4.1.128, navy-mask board): `background.intensity` 0.6–0.9 gives a well-exposed product shot; ≥1.2 starts desaturating the solder mask. The pack default is 0.9;
 - If the solder mask washes out: lower `intensity` first, then the solder mask `iorLevel`, and only then consider recoloring;
 - To get environment reflections without a black background: set `hide:false`, but the softboxes become visible bright spots — product shots usually use `hide:true` plus compositing.
 
@@ -526,8 +528,10 @@ Key points:
 
 | Need | Add? |
 |---|---|
-| Desktop props (soldering iron, solder wire, tweezers, desk mat, etc.) | Yes |
-| Board-only product shots with a clean background | No (saves about 27 MB) |
+| Desktop props (soldering iron, solder wire, tweezers, desk mat, etc.) | Only if your board matches the official demo board's world coordinates |
+| Board-only product shots with a clean background | **Recommended** — the default pack ships without props |
+
+> ⚠️ **Measured pitfall (2026-12, client 4.1.128)**: props are baked at the **official demo board's world coordinates**. The desk mat (`scene_base_plate.obj`) is 1600×800 mm and spans z = −196.9…0 mil — its top face is level with a typical board's top surface, so on any board other than the demo board the mat swallows the PCB and only tall parts (shield cans, connectors) pierce through. That is why the default pack ships **without** `scene_model/`; the files are kept in the repository under `optional/scene_model/`.
 
 Once added, props appear in the scene at their world coordinates alongside the PCB; without it, the scene contains only the board itself.
 
@@ -627,7 +631,9 @@ Decode order:
 
 - Suitable for: packs where **entry count and order are unchanged** (e.g. export from this board → tweak parameters → re-import);
 - Not suitable for: reusing across boards;
-- To hot-verify a pack, the correct order is: **stop ray tracing → wait 2 seconds → restart (rebuild geometry) → then import the pack**;
+- Hot reload can only **add or replace** package content — it cannot remove prop geometry already loaded from a previous pack. Measured on 4.1.128: importing a pack without `scene_model/`, or even with an **empty `elements` manifest**, leaves existing props in the scene;
+- To remove props: replace the stored pack (install dialog), then stop and re-enable ray tracing. A verified shortcut measured on 4.1.128: `dispose()` → wait ~3 s → `importPackage(newZip)` → `init()` — initialization then builds geometry with the just-imported pack;
+- To hot-verify other pack content, the correct order is: **stop ray tracing → wait 2 seconds → restart (rebuild geometry) → then import the pack**;
 - The safest path: write the pack into extension storage and restart ray tracing so it loads at initialization (production path).
 
 ---
@@ -638,6 +644,7 @@ Decode order:
 |---|---|---|
 | Loads at initialization | Palette matching happens at geometry build time; swapping packs afterwards neither re-matches nor keeps material slots aligned | Load the pack as part of initialization |
 | Hot reload has preconditions | Only suitable for packs with unchanged entry count and order | Use initialization loading when reusing across boards |
+| Hot reload cannot remove props | `importPackage` only adds/replaces content; already-loaded prop geometry persists (an empty `elements` manifest does not clear it either — measured 4.1.128) | Replace the stored pack and re-initialize, or dispose → import → init |
 | Repeated initialization errors | Engine init is not idempotent; initializing again while rendering throws `this.currentTask !== null` | Stop ray tracing, wait, restart; or close and reopen the 3D page |
 | Camera is not a pack capability | Runtime camera changes have no effect in 4.1.109 | This pack contains no `debug/`, so no camera handling is needed |
 | Export resolution = canvas size | The pack has no resolution field | Adjust the window/canvas if a fixed size is required |
@@ -773,5 +780,6 @@ Hard constraints:
 | EasyEDA Pro | 4.1.109 |
 | smt-gl-engine | 4.1.44 |
 | pro-api | 0.3.84 |
+| EasyEDA Pro (2026-12 re-test) | 4.1.128 |
 
-Interface behavior (especially `light`, `camera`, and `importPackage` index semantics) may change between versions — re-verify per Chapter 13 after upgrading.
+Interface behavior (especially `light`, `camera`, and `importPackage` index semantics) may change between versions — re-verify per Chapter 13 after upgrading. 4.1.128 re-verified: `setRenderConfigurations({ background })` applies live; hot reload still cannot remove props; the texture atlas and palette mechanisms are unchanged.

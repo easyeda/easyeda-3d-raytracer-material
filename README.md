@@ -8,14 +8,14 @@ A ray-tracing material resource pack for the EasyEDA Pro 3D preview.
 |---|---|
 | Textures | 17, 2048×2048 |
 | Materials | 1,384-entry color→PBR palette + 27 PCB built-in materials |
-| Scene props | Soldering iron, solder wire, tweezers, desk mat |
-| EDA support | EasyEDA Pro 4.1.109+ |
+| Scene props | Optional — kept in `optional/scene_model/`, **excluded from the default pack** |
+| EDA support | EasyEDA Pro 4.1.109+ (verified on 4.1.128) |
 
 What it looks like:
 
 - **PCB**: dark solder mask with visible copper layers; ENIG pads; matte FR4 edge; white silkscreen
 - **Components**: near-black epoxy bodies, metallic pins and terminations
-- **Scene**: soldering iron, solder wire and tweezers on a desk mat, with base color / normal / roughness maps
+- **Backdrop**: clean black studio backdrop; the desk-scene props are optional add-ons (fixed world coordinates — they can cover boards other than the official demo board)
 - **Lighting**: neutral studio environment, ACES tone mapping
 
 ---
@@ -25,7 +25,7 @@ What it looks like:
 The pack is distributed as repository files, so build the zip yourself before installing:
 
 1. Download this repository (click **Code → Download ZIP**, or clone it);
-2. Repack the files yourself: select the files at the **repository root** — `material_table.json`, `inner_material_table.json`, `param.json`, all `*.png` / `*.hdr` files, and the `scene_model/` folder — then create a zip with them directly at the archive root. Do not wrap them in an extra folder: when you unpack the archive, `material_table.json` must sit at the top level;
+2. Repack the files yourself: select the files at the **repository root** — `material_table.json`, `inner_material_table.json`, `param.json`, and all `*.png` / `*.hdr` files — then create a zip with them directly at the archive root. Do not wrap them in an extra folder: when you unpack the archive, `material_table.json` must sit at the top level. The default pack contains **no scene props**; the desk-scene models live in `optional/scene_model/` and should only be added back (as a `scene_model/` folder at the zip root) if your board matches the official demo board's position, otherwise the desk mat covers the PCB;
 3. Open any PCB project;
 4. Enter **3D Preview**;
 5. Open the **ray tracer** and click **Enable ray tracing**;
@@ -45,9 +45,9 @@ The pack is distributed as repository files, so build the zip yourself before in
 | Entire image black | Make sure the 3D preview is open and ray tracing initialized successfully |
 | `Texture size mismatch … expected 2048×2048` | Textures were downscaled while repacking; keep every texture at 2048×2048 |
 | Pack seems not to load; materials stay default | The zip likely has an outer folder; repack so `material_table.json` sits at the archive root |
-| Too bright / washed out | Lower `background.intensity` in `param.json` (0.25–0.45 recommended) |
-| Props such as the soldering iron are missing | Props are placed at fixed world coordinates; rotate or zoom out |
-| Slow loading | The pack includes 4 scene props; the first load takes a few seconds — do not import repeatedly |
+| Too bright / washed out | Lower `background.intensity` in `param.json` (default 0.9; 0.6–0.9 measured well exposed, ≥1.2 desaturates the solder mask) |
+| The desk mat / props cover the PCB | Props are modeled at the official demo board's world coordinates. Use the default prop-free pack; if props were already loaded, re-install the prop-free zip and restart ray tracing — hot import cannot remove props already in the scene |
+| Slow loading | 17 textures + HDR, the first load takes a few seconds; do not import repeatedly |
 | `Error: this.currentTask !== null` | Ray tracing was initialized twice: close and reopen the 3D preview, or wait for the previous initialization to finish |
 
 ---
@@ -64,8 +64,9 @@ Read the guide before creating or modifying a material pack, and follow its conv
 
 | Item | Value |
 |---|---|
-| Version | 1.0.0 |
-| Updated | 2026-11-21 |
+| Version | 1.1.0 |
+| Updated | 2026-12-14 |
+| Changes | Default pack excludes scene props (they could cover the PCB); `background.intensity` 0.35 → 0.9; verified on EasyEDA Pro 4.1.128 |
 | Asset source | Scene models and textures come from the official resource pack (textures only losslessly re-encoded) |
 
 ## 5. License
@@ -87,14 +88,14 @@ Read the guide before creating or modifying a material pack, and follow its conv
 |---|---|
 | 贴图 | 17 张，2048×2048 |
 | 材质 | 1384 条颜色→PBR 调色板 + 27 条 PCB 内置材质 |
-| 场景道具 | 电烙铁、焊锡丝、镊子、桌面垫 |
-| 适用EDA | 嘉立创EDA 专业版 4.1.109+ |
+| 场景道具 | 可选 —— 存于 `optional/scene_model/`，**默认包不含** |
+| 适用EDA | 嘉立创EDA 专业版 4.1.109+（已在 4.1.128 实测） |
 
 效果概览：
 
 - **PCB 本体**：深色阻焊，可见铜箔层次；沉金焊盘；哑光 FR4 断面；白色丝印
 - **器件**：近黑环氧本体、金属引脚与端电极
-- **场景**：桌面垫上摆放电烙铁、焊锡丝、镊子，带基础色 / 法线 / 粗糙度贴图
+- **背景**：干净的黑色影棚背景；桌面场景道具为可选件（世界坐标固定 —— 对非官方演示板可能盖住板子）
 - **照明**：中性工作室环境光，ACES 色调映射
 
 ---
@@ -104,7 +105,7 @@ Read the guide before creating or modifying a material pack, and follow its conv
 本包以仓库文件形式分发，安装前需要自己打包成 zip：
 
 1. 下载本仓库（点击 **Code → Download ZIP**，或 clone）；
-2. 自行打包：选中**仓库根目录**下的文件 —— `material_table.json`、`inner_material_table.json`、`param.json`、全部 `*.png` / `*.hdr` 贴图，以及 `scene_model/` 文件夹 —— 压缩成 zip，所有文件直接位于压缩包根目录。不要套一层外层文件夹：解压后 `material_table.json` 必须就在最顶层；
+2. 自行打包：选中**仓库根目录**下的文件 —— `material_table.json`、`inner_material_table.json`、`param.json`、全部 `*.png` / `*.hdr` 贴图 —— 压缩成 zip，所有文件直接位于压缩包根目录。不要套一层外层文件夹：解压后 `material_table.json` 必须就在最顶层。默认包**不含场景道具**；桌面场景模型存于 `optional/scene_model/`，仅当你的板子与官方演示板位置一致时才加回（作为 zip 根目录下的 `scene_model/` 文件夹），否则桌面垫会盖住 PCB；
 3. 打开任意 PCB 工程；
 4. 进入 **3D 预览**；
 5. 打开 **光追渲染器**，点击 **开启光追渲染**；
@@ -124,9 +125,9 @@ Read the guide before creating or modifying a material pack, and follow its conv
 | 整张图纯黑 | 确认 3D 预览已打开，且光追已成功初始化 |
 | 报错 `Texture size mismatch … expected 2048×2048` | 打包时贴图被缩小过；所有贴图必须保持 2048×2048 |
 | 资源包似乎没生效；材质仍是默认外观 | zip 里多半套了外层文件夹；请重新打包，确保 `material_table.json` 位于压缩包根目录 |
-| 画面太亮 / 发白 | 下调 `param.json` 中 `background.intensity`（建议 0.25–0.45） |
-| 看不到电烙铁等道具 | 道具按世界坐标固定摆放，旋转或缩小视角查看 |
-| 加载较慢 | 包含 4 个场景道具，首次加载需数秒；不要连续多次导入 |
+| 画面太亮 / 发白 | 下调 `param.json` 中 `background.intensity`（默认 0.9；实测 0.6–0.9 曝光良好，≥1.2 阻焊开始失色） |
+| 桌面垫 / 道具盖住 PCB | 道具按官方演示板的世界坐标烘焙。请使用默认不含道具的包；若旧道具已加载，重新安装不含道具的 zip 并重启光追 —— 热加载无法移除已加载的道具 |
+| 加载较慢 | 17 张贴图 + HDR，首次加载需数秒；不要连续多次导入 |
 | 报错 `Error: this.currentTask !== null` | 光追被重复初始化：先关闭 3D 预览页再重新打开，或等待上一次初始化结束后再操作 |
 
 ---
@@ -143,8 +144,9 @@ Read the guide before creating or modifying a material pack, and follow its conv
 
 | 项 | 值 |
 |---|---|
-| 版本 | 1.0.0 |
-| 更新日期 | 2026-11-21 |
+| 版本 | 1.1.0 |
+| 更新日期 | 2026-12-14 |
+| 变更 | 默认包不再含场景道具（避免盖住 PCB）；`background.intensity` 0.35 → 0.9；已在嘉立创EDA 专业版 4.1.128 实测 |
 | 素材来源 | 场景模型与贴图来自官方资源包（贴图仅做无损重编码） |
 
 
