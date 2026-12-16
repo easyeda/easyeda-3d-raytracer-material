@@ -16,9 +16,9 @@
  "background": {
   "color": "#ffffff",
   "useColor": false,
-  "texture": "env_studio.hdr",
-  "intensity": 0.9,
-  "rotation": 0,
+  "texture": "studio.hdr",
+  "intensity": 0.7,
+  "rotation": 2.241704329190557,
   "hide": true,
   "hideColor": "#000000"
  },

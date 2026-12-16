@@ -45,7 +45,8 @@ The pack is distributed as repository files, so build the zip yourself before in
 | Entire image black | Make sure the 3D preview is open and ray tracing initialized successfully |
 | `Texture size mismatch … expected 2048×2048` | Textures were downscaled while repacking; keep every texture at 2048×2048 |
 | Pack seems not to load; materials stay default | The zip likely has an outer folder; repack so `material_table.json` sits at the archive root |
-| Too bright / washed out | Lower `background.intensity` in `param.json` (default 0.9; 0.6–0.9 measured well exposed, ≥1.2 desaturates the solder mask) |
+| Too bright / blown highlights at some angles | Lower `background.intensity` in `param.json` (default 0.7; ≥0.9 blows metal parts near-white at grazing angles) |
+| Back of the board renders almost black | The pack's `studio.hdr` already adds mirrored fill light below the horizon for this. If you build your own HDR, keep some energy in its lower hemisphere — a pure studio HDRI has a near-black floor and the underside sees only that |
 | The desk mat / props cover the PCB | Props are modeled at the official demo board's world coordinates. Use the default prop-free pack; if props were already loaded, re-install the prop-free zip and restart ray tracing — hot import cannot remove props already in the scene |
 | Slow loading | 17 textures + HDR, the first load takes a few seconds; do not import repeatedly |
 | `Error: this.currentTask !== null` | Ray tracing was initialized twice: close and reopen the 3D preview, or wait for the previous initialization to finish |
@@ -64,9 +65,9 @@ Read the guide before creating or modifying a material pack, and follow its conv
 
 | Item | Value |
 |---|---|
-| Version | 1.1.1 |
-| Updated | 2026-12-15 |
-| Changes | PCB built-in material colors now equal the engine's own `Z6` values — the solder mask value matches its color name (black is `[0,0,0]`); the palette's pure-black entry is `[0,0,0]`; verified on EasyEDA Pro 4.1.128 |
+| Version | 1.1.2 |
+| Updated | 2026-12-16 |
+| Changes | Lighting re-tuned to the official `PCB-02.hdr` (ACES, `intensity` 0.7, original rotation) — fixes blown highlights on metal parts at grazing angles; the shipped HDR adds a 0.5 mirrored fill below the horizon (`studio.hdr`) so the board's back side no longer renders near-black; verified on EasyEDA Pro 4.1.128 (NE555 demo board + gold-heavy dev board) |
 | Asset source | Scene models and textures come from the official resource pack (textures only losslessly re-encoded) |
 
 ## 5. License
@@ -125,7 +126,8 @@ Read the guide before creating or modifying a material pack, and follow its conv
 | 整张图纯黑 | 确认 3D 预览已打开，且光追已成功初始化 |
 | 报错 `Texture size mismatch … expected 2048×2048` | 打包时贴图被缩小过；所有贴图必须保持 2048×2048 |
 | 资源包似乎没生效；材质仍是默认外观 | zip 里多半套了外层文件夹；请重新打包，确保 `material_table.json` 位于压缩包根目录 |
-| 画面太亮 / 发白 | 下调 `param.json` 中 `background.intensity`（默认 0.9；实测 0.6–0.9 曝光良好，≥1.2 阻焊开始失色） |
+| 画面太亮 / 某些角度高光过曝 | 下调 `param.json` 中 `background.intensity`（默认 0.7；≥0.9 斜视角金属件接近泛白） |
+| 翻到板子背面几乎全黑 | 包内 `studio.hdr` 已在地平线下方补了镜像填充光。若自制 HDR，请保证下半球有能量——纯影棚 HDRI 地板接近纯黑，背面只能看到它 |
 | 桌面垫 / 道具盖住 PCB | 道具按官方演示板的世界坐标烘焙。请使用默认不含道具的包；若旧道具已加载，重新安装不含道具的 zip 并重启光追 —— 热加载无法移除已加载的道具 |
 | 加载较慢 | 17 张贴图 + HDR，首次加载需数秒；不要连续多次导入 |
 | 报错 `Error: this.currentTask !== null` | 光追被重复初始化：先关闭 3D 预览页再重新打开，或等待上一次初始化结束后再操作 |
@@ -144,9 +146,9 @@ Read the guide before creating or modifying a material pack, and follow its conv
 
 | 项 | 值 |
 |---|---|
-| 版本 | 1.1.1 |
-| 更新日期 | 2026-12-15 |
-| 变更 | PCB 内置材质颜色改为与引擎 `Z6` 原值一致 —— 阻焊色值与颜色名对应（黑色为 `[0,0,0]`）；调色板纯黑条目改为 `[0,0,0]`；已在嘉立创EDA 专业版 4.1.128 验证 |
+| 版本 | 1.1.2 |
+| 更新日期 | 2026-12-16 |
+| 变更 | 灯光按官方 `PCB-02.hdr` 重新调校（ACES，`intensity` 0.7，原版旋转角）—— 修复斜视角金属件高光过曝；包内 HDR 在地平线下方叠加 0.5 镜像填充（`studio.hdr`），板子背面不再渲染成近黑；已在嘉立创EDA 专业版 4.1.128 验证（NE555 演示板 + 金色件较多的开发板） |
 | 素材来源 | 场景模型与贴图来自官方资源包（贴图仅做无损重编码） |
 
 

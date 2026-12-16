@@ -353,7 +353,7 @@ Do not let the two diverge too much, or copper and non-copper areas of the same 
 | `useColor` | true = solid-color background (uses `color`); false = use HDR environment |
 | `color` | Background color (linear) when `useColor:true`; mutually exclusive with HDR |
 | `texture` | HDR filename, **must match the file inside the zip exactly** |
-| `intensity` | HDR energy multiplier. Measured 2026-12 on 4.1.128 (navy-mask board, before the colors were aligned with `Z6`): 0.6–0.9 well exposed, ≥1.2 visibly desaturates the solder mask; the old 0.3–0.5 advice reads too dark. Re-check after changing material colors. Runtime `setRenderConfigurations({ background })` changes it live, no re-import needed |
+| `intensity` | HDR energy multiplier. With the official `PCB-02.hdr` under ACES, **0.7 is the pack default**. Measured 2026-12-16 on 4.1.128 (`Z6`-aligned colors, two boards: NE555 demo and a gold-heavy dev board): 0.7 keeps hot pixels (≥220) under ~2% at grazing angles, 0.9 (the old default with a sharper HDR) blew metal parts to near-white at iso/low angles. `setRenderConfigurations({ background })` changes it live, no re-import needed |
 | `rotation` | Horizontal rotation (radians), used to reorient the key light |
 | `hide` | true = **lighting only, not visible** (product shots often use black); false = background visible |
 | `hideColor` | Background color when `hide:true`, **interpreted as linear**: `#0B0C0F` renders around `#3A3A3A`; use `#000000` for true black |
@@ -481,7 +481,8 @@ RGB += I_eff · color
 ### 7.3 Energy and look
 
 - The HDR is **the only reliable light source** (see 5.3);
-- Brightness baseline (measured 2026-12 on 4.1.128, navy-mask board, before the PCB colors were aligned with `Z6`): `background.intensity` 0.6–0.9 gives a well-exposed product shot; ≥1.2 starts desaturating the solder mask. The pack default is 0.9 — re-check after changing material colors;
+- Brightness baseline (measured 2026-12-16 on 4.1.128, `Z6`-aligned colors, official `PCB-02.hdr` + ACES): the pack default `background.intensity` 0.7 keeps hot pixels (≥220) under ~2% at grazing angles; from 0.9 up metal parts approach near-white blowout at iso/low angles, and ≥1.2 visibly desaturates the solder mask;
+- The pack ships `studio.hdr`, derived from the official `PCB-02.hdr` by adding a 0.5-weight vertically mirrored copy of the sky into the lower hemisphere (floor mean 0.084 → 0.498, sky unchanged byte-for-byte). A studio HDR concentrates all its energy above the horizon (sky mean 0.83, floor 0.08): renders of the board's underside were near-black because the back face only sees the lower hemisphere. The mirror fill lights the underside without touching top-side exposure. When authoring your own HDR, keep some energy below the horizon or the back view goes black;
 - If the solder mask washes out: lower `intensity` first, then the solder mask `iorLevel`, and only then consider recoloring;
 - To get environment reflections without a black background: set `hide:false`, but the softboxes become visible bright spots — product shots usually use `hide:true` plus compositing.
 
@@ -548,9 +549,9 @@ The palette is matched by `phong.diffuse`, **not** by `pbr.color`; `pbr.color` i
 
 ### 8.3 Exposure: tune `intensity`, never rewrite colors
 
-Because the stored numbers are fed straight into lighting, an sRGB-encoded PCB color renders brighter than its hex suggests (and a linearized color renders much darker than the swatch). Compensate with `background.intensity` (Chapter 5) — with this pack's ACES + studio HDR, 0.6–0.9 is well exposed and ≥1.2 visibly desaturates the mask. Never darken colors to compensate: that is what broke the correspondence in the first place.
+Because the stored numbers are fed straight into lighting, an sRGB-encoded PCB color renders brighter than its hex suggests (and a linearized color renders much darker than the swatch). Compensate with `background.intensity` (Chapter 5) — never darken colors to compensate: that is what broke the correspondence in the first place.
 
-Verified on EasyEDA Pro 4.1.128 (2026-12-15) with the `Z6`-aligned table at `intensity` 0.9: the black mask (over copper, `[0,0,0]`) renders black, red (`#C50305`) and green (`#246933`) render saturated and match their names, and the exposure stays balanced.
+Verified on EasyEDA Pro 4.1.128 (2026-12-15) with the `Z6`-aligned table: the black mask (over copper, `[0,0,0]`) renders black, red (`#C50305`) and green (`#246933`) render saturated and match their names. The lighting was then re-tuned against the official pack's `PCB-02.hdr` because the previous sharper HDR blew out metal parts at iso/low angles (2026-12-16, gold-heavy dev board: hot pixels ≥220 dropped from 6.7% to 1.8% at the grazing angle, 0% at top view), and a 0.5 mirrored fill in the HDR's lower hemisphere (`studio.hdr`) lifts underside renders to full parity with the front (lit mean 20 → 66 vs front 61–72 on the dev board) without changing top-side exposure.
 
 | Point | Description |
 |---|---|
