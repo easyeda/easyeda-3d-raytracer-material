@@ -64,9 +64,9 @@ Read the guide before creating or modifying a material pack, and follow its conv
 
 | Item | Value |
 |---|---|
-| Version | 1.1.0 |
-| Updated | 2026-12-14 |
-| Changes | Default pack excludes scene props (they could cover the PCB); `background.intensity` 0.35 → 0.9; verified on EasyEDA Pro 4.1.128 |
+| Version | 1.1.1 |
+| Updated | 2026-12-15 |
+| Changes | PCB built-in material colors now equal the engine's own `Z6` values — the solder mask value matches its color name (black is `[0,0,0]`); the palette's pure-black entry is `[0,0,0]`; verified on EasyEDA Pro 4.1.128 |
 | Asset source | Scene models and textures come from the official resource pack (textures only losslessly re-encoded) |
 
 ## 5. License
@@ -144,9 +144,9 @@ Read the guide before creating or modifying a material pack, and follow its conv
 
 | 项 | 值 |
 |---|---|
-| 版本 | 1.1.0 |
-| 更新日期 | 2026-12-14 |
-| 变更 | 默认包不再含场景道具（避免盖住 PCB）；`background.intensity` 0.35 → 0.9；已在嘉立创EDA 专业版 4.1.128 实测 |
+| 版本 | 1.1.1 |
+| 更新日期 | 2026-12-15 |
+| 变更 | PCB 内置材质颜色改为与引擎 `Z6` 原值一致 —— 阻焊色值与颜色名对应（黑色为 `[0,0,0]`）；调色板纯黑条目改为 `[0,0,0]`；已在嘉立创EDA 专业版 4.1.128 验证 |
 | 素材来源 | 场景模型与贴图来自官方资源包（贴图仅做无损重编码） |
 
 

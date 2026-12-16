@@ -783,7 +783,7 @@
       "alpha": 1
     },
     "pbr": {
-      "color": [0.0035, 0.0035, 0.0038],
+      "color": [0, 0, 0],
       "metallic": 0.0,
       "roughness": 0.45,
       "ior": 1.5,

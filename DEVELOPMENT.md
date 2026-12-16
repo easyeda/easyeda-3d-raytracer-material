@@ -23,7 +23,7 @@
 5. `param.json` — render parameters
 6. Texture rules (channels, color space, size, naming)
 7. HDR environment rules
-8. Color space: everything is written as linear floats
+8. Color values: plain sRGB floats, no conversion; built-in materials must copy the engine's `Z6`
 9. `scene_model/`: whether to add it and how to develop it; why `debug/` is never included
 10. Loading and activation mechanism (production path / hot reload)
 11. Runtime behavior of the pack (no code required)
@@ -156,7 +156,7 @@ An array; each element has both a Phong (rasterized preview) and a PBR (raytrace
 | `shininess` | number | Rasterized specular sharpness; ignored by the ray tracer |
 | `alpha` | 0–1 | Opacity; the ray tracer treats surfaces as opaque — keep at 1 |
 
-**`pbr` fields** (the parameters actually used by the ray tracer; all linear space):
+**`pbr` fields** (the parameters actually used by the ray tracer; colors are byte/255 values — see Chapter 8):
 
 | Field | Type / range | Description | Typical values |
 |---|---|---|---|
@@ -189,16 +189,16 @@ Measured statistics:
 
 Classify by `phong.diffuse` and write an independently designed `pbr`:
 
-| Category | Criterion | metallic | roughness | clearcoat | pbr.color (linear) |
+| Category | Criterion | metallic | roughness | clearcoat | `pbr.color` (designed albedo) |
 |---|---|---:|---:|---:|---|
-| Black epoxy body | Neutral gray luminance < 0.16 | 0 | 0.45 | 0.15 | sRGB 0.045 → linear 0.0032 |
-| Dark gray body | Neutral 0.16–0.32 | 0 | 0.50 | 0.10 | sRGB 0.12 → linear 0.0137 |
+| Black epoxy body | Neutral gray luminance < 0.16 | 0 | 0.45 | 0.15 | `0.003–0.004` (black stays black) |
+| Dark gray body | Neutral 0.16–0.32 | 0 | 0.50 | 0.10 | `0.013–0.014` |
 | Pins / pads / terminals | Neutral ≥ 0.32 | 1.0 | 0.33 | 0 | 0.66–0.76 |
 | Bright metal | Neutral ≥ 0.88 | 1.0 | 0.28 | 0 | 0.74 (except pure white) |
 | Gold plating | b < 0.10 and g/r ∈ [0.60, 0.92] | 1.0 | 0.26 | 0 | `[0.749,0.604,0.224]` |
 | Copper | b < 0.10 and g/r ∈ [0.30, 0.60] | 1.0 | 0.30 | 0 | `[0.620,0.300,0.140]` |
-| Colored dielectric | Everything else | 0 | 0.48 | 0.10 | Original sRGB → linear |
-| White plastic / silkscreen | Pure white | 0 | 0.55 | 0.05 | `[0.90,0.895,0.88]` linear |
+| Colored dielectric | Everything else | 0 | 0.48 | 0.10 | A deliberately dark albedo (this pack uses values derived from the display color) |
+| White plastic / silkscreen | Pure white | 0 | 0.55 | 0.05 | `[0.90,0.895,0.88]` |
 
 **Deduplicate**: keep only one entry per `phong.diffuse` (matching is nearest-neighbor, so duplicates are meaningless and only increase size).
 
@@ -224,7 +224,7 @@ The fields are **identical** to the `pbr` described in §3.2 (there is no `phong
 ```json
 {
   "gold": {
-    "color": [0.749, 0.604, 0.224],
+    "color": [0.75164, 0.60648, 0.22648],
     "metallic": 0.85, "roughness": 0.30,
     "ior": 1.5, "iorLevel": 0.5,
     "clearcoatTintColor": [1,1,1],
@@ -270,22 +270,22 @@ The engine picks a variant based on whether copper lies under the solder mask:
 
 | Variant | Physical meaning | Suggested parameters |
 |---|---|---|
-| `_with_copper` | Solder mask over traces; denser coating | roughness 0.36–0.40, clearcoat 0.12–0.18, color may be ×1.05 brighter |
-| `_without_copper` | Solder mask over substrate; more matte | roughness 0.42–0.46, clearcoat 0.06–0.10 |
+| `_with_copper` | Solder mask over traces; denser coating | roughness 0.36–0.40, clearcoat 0.12–0.18; color: the engine's `Z6` variant value (8.1) |
+| `_without_copper` | Solder mask over substrate; more matte | roughness 0.42–0.46, clearcoat 0.06–0.10; color: the engine's `Z6` variant value (8.1) |
 
 Do not let the two diverge too much, or copper and non-copper areas of the same board will show visible banding.
 
 ### 4.4 Recommended parameters (best measured appearance)
 
-| Material | color (linear) | metallic | roughness | ior | iorLevel | clearcoat |
+| Material | color (byte/255) | metallic | roughness | ior | iorLevel | clearcoat |
 |---|---|---:|---:|---:|---:|---:|
-| gold | `0.749,0.604,0.224` | 0.85 | 0.30 | 1.5 | 0.5 | 0 |
-| silver | `0.820,0.820,0.824` | 0.85 | 0.24 | 1.5 | 0.5 | 0 |
-| aluminum | `0.520,0.520,0.540` | 1.0 | 0.32 | 1.5 | 0.5 | 0 |
-| silk_white | sRGB 0.90 → linear 0.787 | 0 | 0.50 | 1.5 | 0.5 | 0 |
-| substrate_yellow | sRGB 0.72,0.64,0.42 → linear | 0 | 0.78 | 1.5 | 0.5 | 0 |
-| Solder mask (with copper) | sRGB target color → linear ×1.05 | 0 | 0.38 | 1.45 | **0.20** | 0.14 |
-| Solder mask (without copper) | Same as above | 0 | 0.44 | 1.42 | **0.20** | 0.08 |
+| gold | `0.75164,0.60648,0.22648` | 0.85 | 0.30 | 1.5 | 0.5 | 0 |
+| silver | `0.50754,0.50754,0.50754` | 0.85 | 0.24 | 1.5 | 0.5 | 0 |
+| aluminum | `0.705882,0.705882,0.705882` | 1.0 | 0.32 | 1.5 | 0.5 | 0 |
+| silk_white | `1,1,1` | 0 | 0.50 | 1.5 | 0.5 | 0 |
+| substrate_yellow | `0.615686,0.615686,0.364706` | 0 | 0.78 | 1.5 | 0.5 | 0 |
+| Solder mask (with copper) | engine `Z6` variant color (8.1) | 0 | 0.38 | 1.45 | **0.20** | 0.14 |
+| Solder mask (without copper) | engine `Z6` variant color (8.1) | 0 | 0.44 | 1.42 | **0.20** | 0.08 |
 
 > `iorLevel` is the easiest place for solder mask to go wrong: 0.5 is a common configuration, but under a "bright softbox HDR" it washes out the whole board. Measured 0.15–0.25 keeps the lacquer-like Fresnel without overexposure.
 
@@ -353,7 +353,7 @@ Do not let the two diverge too much, or copper and non-copper areas of the same 
 | `useColor` | true = solid-color background (uses `color`); false = use HDR environment |
 | `color` | Background color (linear) when `useColor:true`; mutually exclusive with HDR |
 | `texture` | HDR filename, **must match the file inside the zip exactly** |
-| `intensity` | HDR energy multiplier. Re-measured 2026-12 on 4.1.128 (navy-mask board): 0.6–0.9 is well exposed, ≥1.2 visibly desaturates the solder mask; the old 0.3–0.5 advice reads too dark. Runtime `setRenderConfigurations({ background })` changes it live, no re-import needed |
+| `intensity` | HDR energy multiplier. Measured 2026-12 on 4.1.128 (navy-mask board, before the colors were aligned with `Z6`): 0.6–0.9 well exposed, ≥1.2 visibly desaturates the solder mask; the old 0.3–0.5 advice reads too dark. Re-check after changing material colors. Runtime `setRenderConfigurations({ background })` changes it live, no re-import needed |
 | `rotation` | Horizontal rotation (radians), used to reorient the key light |
 | `hide` | true = **lighting only, not visible** (product shots often use black); false = background visible |
 | `hideColor` | Background color when `hide:true`, **interpreted as linear**: `#0B0C0F` renders around `#3A3A3A`; use `#000000` for true black |
@@ -481,44 +481,82 @@ RGB += I_eff · color
 ### 7.3 Energy and look
 
 - The HDR is **the only reliable light source** (see 5.3);
-- Brightness baseline (re-measured 2026-12 on 4.1.128, navy-mask board): `background.intensity` 0.6–0.9 gives a well-exposed product shot; ≥1.2 starts desaturating the solder mask. The pack default is 0.9;
+- Brightness baseline (measured 2026-12 on 4.1.128, navy-mask board, before the PCB colors were aligned with `Z6`): `background.intensity` 0.6–0.9 gives a well-exposed product shot; ≥1.2 starts desaturating the solder mask. The pack default is 0.9 — re-check after changing material colors;
 - If the solder mask washes out: lower `intensity` first, then the solder mask `iorLevel`, and only then consider recoloring;
 - To get environment reflections without a black background: set `hide:false`, but the softboxes become visible bright spots — product shots usually use `hide:true` plus compositing.
 
 ---
 
-## 8. Color space: everything is written as linear floats
+## 8. Color values: plain sRGB floats, no conversion
 
-**This was the biggest failure point in the previous version.** The engine treats `pbr.color` and `hideColor` as **linear** values and feeds them straight into lighting without sRGB decoding.
+**The engine performs no color-space conversion on material colors.** `pbr.color` (palette) and `color` (`inner_material_table`) are 0–1 floats uploaded as-is:
 
-| Approach | Result |
-|---|---|
-| Copy design-file sRGB values directly (e.g. `#12305E` → `0.070,0.188,0.369`) | Renders noticeably brighter, grayish/washed out |
-| Convert to linear first (`#12305E` → `0.006,0.0296,0.1119`) | Matches the design file |
+- the material editor shows a material's color as hex via `Math.round(c * 255)` (`AA.of4`), and reads a hex color back as `c / 255` (`AA.of3`);
+- the engine's own Phong→PBR conversion (`Bs.fromPhong`) copies `phong.diffuse` unchanged;
+- the lighting stage likewise consumes the stored numbers directly (they act as linear values — see 8.3).
 
-Conversion rule (sRGB component u, 0–1):
+So the stored number **is** the color's byte value / 255 (the sRGB number EasyEDA shows). A material's value and its color must therefore be the same number: black is `[0,0,0]`, `#1A6F34` green is `0.102,0.435,0.204`. Writing an sRGB→linear-converted value breaks that correspondence — that is exactly the "solder mask is set to black but its value isn't black" bug.
 
-```
-u ≤ 0.04045      →  u / 12.92
-u > 0.04045      →  ((u + 0.055) / 1.055) ^ 2.4
-```
+| Color | Correct (byte/255) | Wrong (converted to linear) |
+|---|---|---|
+| `#000000` black | `0.000,0.000,0.000` | `0.007,0.007,0.007` |
+| `#1A6F34` green | `0.102,0.435,0.204` | `0.013,0.147,0.033` — editor swatch shows `#020202` |
+| `#092557` blue | `0.035,0.145,0.341` | `0.006,0.030,0.112` |
 
-For hex colors, normalize each component by /255 first, then apply the formula. Common conversions:
+### 8.1 `inner_material_table.json`: copy the engine's `Z6` values exactly
 
-| Design color (sRGB) | Linear value |
-|---|---|
-| `#12305E` | `0.006, 0.0296, 0.1119` |
-| `#0A1B38` | `0.0030, 0.0116, 0.0429` |
-| `#C9A24A` (gold) | `0.5721, 0.3744, 0.0742` |
-| `#909090` | `0.2789` |
+The engine keeps a built-in raytracer material dictionary `Z6` (smt-gl-engine 4.1.54). The raytracer material panel changes substrate/solder/spray by applying `Z6[name]` (`replaceInnerMaterial(...)`), and the engine's fallback is `Bs.fromPhong(Z6[name])`. If the pack stores any other value, the board visibly jumps when the color is changed in the panel, and the editor swatch disagrees with the PCB color name. Copy `Z6` exactly (`Math.round(v*255)` gives the hex below):
 
-Key points:
+| Key | Hex | Value |
+|---|---|---|
+| `solder_mask_green_without_copper` | `#155B2B` | `0.082353,0.356863,0.168627` |
+| `solder_mask_green_with_copper` | `#246933` | `0.141176,0.411765,0.200000` |
+| `solder_mask_red_without_copper` | `#870300` | `0.529412,0.011765,0.000000` |
+| `solder_mask_red_with_copper` | `#C50305` | `0.772549,0.011765,0.019608` |
+| `solder_mask_blue_without_copper` | `#00255D` | `0.000000,0.145098,0.364706` |
+| `solder_mask_blue_with_copper` | `#0054A5` | `0.000000,0.329412,0.647059` |
+| `solder_mask_yellow_without_copper` | `#A7910B` | `0.654902,0.568627,0.043137` |
+| `solder_mask_yellow_with_copper` | `#D88C00` | `0.847059,0.549020,0.000000` |
+| `solder_mask_black_without_copper` | `#0F0F0F` | `0.058824,0.058824,0.058824` |
+| `solder_mask_black_with_copper` | `#000000` | `0.000000,0.000000,0.000000` |
+| `solder_mask_purple_without_copper` | `#17001B` | `0.090196,0.000000,0.105882` |
+| `solder_mask_purple_with_copper` | `#6F084E` | `0.435294,0.031373,0.305882` |
+| `solder_mask_white_without_copper` | `#E8E8E8` | `0.909804,0.909804,0.909804` |
+| `solder_mask_white_with_copper` | `#D5D5D5` | `0.835294,0.835294,0.835294` |
+| `solder_mask_coppery_without_copper` | `#5F5741` | `0.372549,0.341176,0.254902` |
+| `solder_mask_coppery_with_copper` | `#E1954E` | `0.882353,0.584314,0.305882` |
+| `solder_mask_soft_yellow_without_copper` | `#784109` | `0.470588,0.254902,0.035294` |
+| `solder_mask_soft_yellow_with_copper` | `#FFAD0F` | `1.000000,0.678431,0.058824` |
+| `gold` | `#C09B3A` | `0.751640,0.606480,0.226480` |
+| `silver` | `#818181` | `0.507540,0.507540,0.507540` |
+| `aluminum` | `#B4B4B4` | `0.705882,0.705882,0.705882` |
+| `silk_white` | `#FFFFFF` | `1.000000,1.000000,1.000000` |
+| `substrate_yellow` | `#9D9D5D` | `0.615686,0.615686,0.364706` |
+| `substrate_coppery` | `#B78573` | `0.717647,0.521569,0.450980` |
+| `substrate_white` | `#FFFFFF` | `1.000000,1.000000,1.000000` |
+| `substrate_grey` | `#6B6B63` | `0.419608,0.419608,0.388235` |
+| `substrate_fpc` | `#E69143` | `0.901961,0.568627,0.262745` |
+
+> **Measured pitfall (2026-12, 4.1.128)**: the first published pack stored linearized masks — `solder_mask_black_with_copper` was `0.00756` and `_without_copper` was `0.007`. Development feedback: the black material's value was not black. The values above come from `Z6`, so name, value, editor swatch and runtime switching all agree.
+
+### 8.2 `material_table.json`: `pbr.color` is a designed albedo
+
+The palette is matched by `phong.diffuse`, **not** by `pbr.color`; `pbr.color` is the albedo the ray tracer renders and may legitimately differ from the display color (dark plastic can use a dark albedo). Two rules:
+
+- Do not add any other color-space step: store the albedo you designed, in the same 0–1 byte/255 scale;
+- A material meant to be black must be black. This pack's entry whose `phong.diffuse` is `[0,0,0]` uses `pbr.color [0,0,0]`; previously it was `[0.0035,0.0035,0.0038]`.
+
+### 8.3 Exposure: tune `intensity`, never rewrite colors
+
+Because the stored numbers are fed straight into lighting, an sRGB-encoded PCB color renders brighter than its hex suggests (and a linearized color renders much darker than the swatch). Compensate with `background.intensity` (Chapter 5) — with this pack's ACES + studio HDR, 0.6–0.9 is well exposed and ≥1.2 visibly desaturates the mask. Never darken colors to compensate: that is what broke the correspondence in the first place.
+
+Verified on EasyEDA Pro 4.1.128 (2026-12-15) with the `Z6`-aligned table at `intensity` 0.9: the black mask (over copper, `[0,0,0]`) renders black, red (`#C50305`) and green (`#246933`) render saturated and match their names, and the exposure stays balanced.
 
 | Point | Description |
 |---|---|
-| A metal's `pbr.color` is reflectance | A physically correct value, not a "paint color"; gold is `[0.749,0.604,0.224]`, not bright yellow |
-| Keep `phong.diffuse` at the original encoding | It is the matching key, not a display color |
-| `hideColor` / `light.color` | Also interpreted as linear; use `#000000` for true black |
+| A metal's `pbr.color` is reflectance | For the built-in metals use the `Z6` diffuse value (gold `0.752,0.606,0.226`) |
+| `phong.diffuse` keeps its original encoding | It is the matching key, not a display color |
+| `hideColor` / `light.color` | Hex strings, read as `byte/255`; `#000000` is true black |
 
 ---
 
@@ -678,8 +716,8 @@ param.json            — studio render parameters
 studio.hdr            — 1024x512 studio environment map
 
 Hard constraints:
-1. All colors are 0–1 linear float arrays; hex strings are forbidden. Convert design colors from sRGB to linear first.
-2. For every material_table entry: keep phong.diffuse at the given encoded color (matching key), write the design color into pbr.color.
+1. All material colors are 0–1 float arrays; hex strings are forbidden inside the JSON. `inner_material_table` colors must equal the engine `Z6` values (byte/255, Chapter 8); palette `pbr.color` is a designed albedo — do not apply an extra sRGB→linear step to either.
+2. For every material_table entry: keep phong.diffuse at the given encoded color (matching key), write the designed albedo into pbr.color; a black material uses `[0,0,0]`.
 3. Metals (pads/pins): metallic=1, roughness 0.25–0.35; black epoxy: metallic=0, roughness 0.45–0.55.
 4. Solder mask: roughness 0.36–0.46, ior 1.42–1.45, iorLevel 0.15–0.25, clearcoat 0.06–0.18.
 5. HDR is equirectangular + RGBE; four softboxes, key light intensity 20–25, environment base 0.004–0.008.
@@ -694,6 +732,7 @@ Hard constraints:
 □ Palette: array is non-empty; every phong.diffuse keeps its original encoding
 □ Built-in materials: every key exists in the engine dictionary
 □ Values: all color components 0–1; metallic / roughness 0–1
+□ Built-in colors: every `inner_material_table` color equals the engine `Z6` value; soldermask black over copper is `[0,0,0]`
 □ Metallic entries have metallic = 1; solder mask iorLevel ≤ 0.3
 □ References: every *Texture.name and background.texture has a matching file in the pack
 □ Textures: every atlas texture is 2048×2048
@@ -729,7 +768,7 @@ Hard constraints:
 
 | Symptom | Check first |
 |---|---|
-| Whole board washed out / gray | Did you forget sRGB→linear? Is `intensity` too high? |
+| Whole board washed out / gray | Is `intensity` too high? Do the built-in colors equal `Z6` (8.1)? |
 | Solder mask uniformly glossy | Is `iorLevel` ≥0.5? Is the HDR key too bright? |
 | Pads look like yellow plastic | Palette lacks metallic entries, or `material_table.json` is missing |
 | Component bodies are pale gray | Same as above — they fell through to `fromPhong`'s metallic 0 / roughness 1 |
@@ -750,7 +789,8 @@ Hard constraints:
 | Huge pack | 8K textures / RGBA / unoptimized | Keep 2048 + grayscale + strip alpha + PNG level 9 |
 | `Texture size mismatch` | Texture is not 2048×2048 | Restore to 2048 (atlas unit is fixed at 2048) |
 | Settings lost after restart | Not using the production path | Export with `exportPackage` and update the URL constant |
-| Colors uniformly brighter | Colors written as sRGB | Convert to linear (Chapter 8) |
+| Solder mask color jumps when changed in the panel | Built-in colors were linearized / not copied from `Z6` | Copy `Z6` values (8.1); black over copper is `[0,0,0]` |
+| Colors uniformly brighter | PCB colors written brighter than `Z6`, or `intensity` too high | Use `Z6` values; lower `background.intensity` (8.3) |
 | Materials misaligned after hot reload | Indices are already baked | Load at initialization / dispose→init |
 | Duplicate geometry when importing another board | Pack contains `scene_model/` | Remove the directory and manifest entries if props are not wanted |
 | `init()` never returns | 3D preview page not open | Open the 3D preview first |
